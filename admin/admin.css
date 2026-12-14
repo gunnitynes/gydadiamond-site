@@ -284,3 +284,13 @@ body.with-live .split { grid-template-columns: minmax(220px, 320px) minmax(0, 1f
 .hwhat .badge { font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--glow); margin-left: 8px; font-weight: 700; }
 .top #history-link { white-space: nowrap; }
 @media (max-width: 700px) { .hrow { grid-template-columns: minmax(0, 1fr) auto; } .hwhen { grid-column: 1 / -1; } }
+
+/* photographer buttons: drag to set their order on the photos page */
+.pnames { margin: 0 0 14px; }
+.pnames > span { display: block; font-size: 12.5px; margin-bottom: 8px; }
+.pchips { display: flex; flex-wrap: wrap; gap: 6px; }
+.pchip { all: unset; cursor: grab; display: inline-flex; align-items: center; gap: 7px; padding: 6px 11px; font-size: 13px; color: var(--soft);
+  border: 1px solid var(--line); background: var(--panel); user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+.pchip i { font-style: normal; color: var(--mute); }
+.pchip:hover { border-color: rgba(255,255,255,.4); color: #fff; }
+.pchip.lifted-row { width: auto !important; }

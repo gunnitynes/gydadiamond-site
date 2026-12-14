@@ -274,7 +274,21 @@ body[data-view="album"] .app-bg { z-index: -1; }
 .vcard figcaption { padding-top: 1.8rem; }
 .vcard h3 { font-family: var(--display); font-weight: 300; font-size: clamp(2.2rem, 2.2vw, 2.8rem); line-height: 1.1; letter-spacing: -.01em; margin: 0 0 .6rem; }
 .vcard .by { margin: 0 0 .8rem; font-size: 1.15rem; letter-spacing: .22em; text-transform: uppercase; color: var(--glow); }
-.vcard .cr { margin: 0; color: var(--mute); font-size: 1.45rem; line-height: 1.6; }
+.vcard figcaption { position: relative; }
+/* credits appear over the page while pointing at a video (on touch screens: the Credits button) */
+.vcard .cr { position: absolute; left: 0; right: 0; top: calc(100% + .4rem); z-index: 5; margin: 0; padding: 1.8rem 2rem; max-height: 60vh; overflow: auto;
+  color: var(--soft); font-size: 1.4rem; line-height: 1.6; background: rgba(var(--dark-rgb), .96); border: 1px solid var(--line);
+  box-shadow: 0 16px 40px rgba(0,0,0,.5); opacity: 0; visibility: hidden; transform: translateY(-.6rem); transition: opacity .25s, transform .25s, visibility 0s .25s; }
+.vcard:hover .cr, .vcard:focus-within .cr, .vcard.cr-open .cr { opacity: 1; visibility: visible; transform: none; transition: opacity .25s, transform .25s; }
+.cr-btn { all: unset; display: none; cursor: pointer; font-size: 1.1rem; letter-spacing: .2em; text-transform: uppercase; color: var(--mute); padding: .4rem 0; }
+.cr-btn::after { content: " +"; }
+.vcard.cr-open .cr-btn::after { content: " –"; }
+@media (hover: none) {
+  .cr-btn { display: inline-block; }
+  .vcard:hover .cr, .vcard:focus-within .cr { opacity: 0; visibility: hidden; }
+  .vcard.cr-open .cr, .vcard.cr-open:hover .cr, .vcard.cr-open:focus-within .cr { opacity: 1; visibility: visible; transform: none; }
+}
+html.editing .vcard .cr { position: static; opacity: 1; visibility: visible; transform: none; background: none; border: 0; box-shadow: none; padding: 0; max-height: none; }
 body[data-view="videos"] .album-nav { justify-content: flex-start; gap: 3.6rem; flex-wrap: wrap; }
 
 /* ---------- STORE */
@@ -527,3 +541,14 @@ button.wcard:focus-visible, .feature:focus-visible { outline: 1px solid var(--gl
   color: var(--ink); background: var(--glow); padding: 1rem 1.4rem; text-decoration: none; box-shadow: 0 4px 18px rgba(0,0,0,.45); opacity: .9; }
 .edit-me:hover { opacity: 1; }
 html.overlay-open .edit-me, html.menu-open .edit-me { display: none; }
+
+/* a video playing silently behind a page (js/look.js): its still picture first, the player fades in once it plays */
+.page-video { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; background: var(--ink); }
+.page-video img, .page-video iframe { position: absolute; top: 50%; left: 50%; width: max(100vw, 177.78vh); height: max(100vh, 56.25vw);
+  transform: translate(-50%, -50%); border: 0; object-fit: cover; opacity: var(--vb, .35); }
+.page-video iframe { opacity: 0; transition: opacity 1.2s; }
+.page-video.playing iframe { opacity: var(--vb, .35); }
+.page-video::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(var(--ink-rgb),.35) 0%, rgba(var(--ink-rgb),0) 30%, rgba(var(--ink-rgb),.55) 100%); }
+body.has-video .app-main { position: relative; z-index: 1; }
+body.has-video .page-title, body.has-video .kicker { text-shadow: 0 2px 24px rgba(0,0,0,.5); }
+html.app-root:not(.look-set) .page-video { visibility: hidden; }

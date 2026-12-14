@@ -424,12 +424,21 @@
       return '<figure class="vcard"' + EI(v, 'videos') + '><button class="vplay" data-yt="' + id + '" aria-label="Play ' + esc(v.title) + '">' +
         '<img src="https://i.ytimg.com/vi/' + id + '/hqdefault.jpg" alt="" loading="lazy"><span class="vbtn" aria-hidden="true"></span></button>' +
         '<figcaption><h3' + EF('title') + '>' + esc(v.title) + '</h3>' + (v.by ? '<p class="by"' + EF('by') + '>' + esc(v.by) + '</p>' : '') +
-        (v.credits ? '<p class="cr"' + EF('credits', 'block') + '>' + lines(v.credits).map(esc).join('<br>') + '</p>' : '') + '</figcaption></figure>';
+        // credits show while pointing at the video; on touch screens a small button opens them
+        (v.credits ? '<button type="button" class="cr-btn" aria-expanded="false">Credits</button><p class="cr"' + EF('credits', 'block') + '>' + lines(v.credits).map(esc).join('<br>') + '</p>' : '') + '</figcaption></figure>';
     }).join('') + '</div>' +
       // the three video pages lead on to each other
       '<nav class="album-nav">' + [['Music-Video', 'Music videos'], ['With-Others', 'With others'], ['Instant-composition', 'Instant composition'], ['FILM', 'Film & art']]
         .filter(function (x) { return x[0] !== slug; }).map(function (x) { return '<a href="' + x[0] + '">' + x[1] + ' →</a>'; }).join('') + '</nav>';
     root.addEventListener('click', function (e) {
+      var cb = e.target.closest('.cr-btn');
+      if (cb) {
+        var card = cb.closest('.vcard'), open = !card.classList.contains('cr-open');
+        root.querySelectorAll('.vcard.cr-open').forEach(function (c) { c.classList.remove('cr-open'); c.querySelector('.cr-btn').setAttribute('aria-expanded', 'false'); });
+        card.classList.toggle('cr-open', open);
+        cb.setAttribute('aria-expanded', open);
+        return;
+      }
       var b = e.target.closest('.vplay');
       if (!b) return;
       // the video only loads (from youtube-nocookie) when someone presses play
@@ -634,6 +643,12 @@
     var list = (photos || []).filter(function (p) { return !p.hidden; });
     var credits = [];
     list.forEach(function (p) { if (p.credit && credits.indexOf(p.credit) < 0) credits.push(p.credit); });
+    // the photographer buttons in the order chosen in the admin; anyone not placed yet comes after
+    var order = (site && site.photo_credits) || [];
+    credits.sort(function (x, y) {
+      var i = order.indexOf(x), j = order.indexOf(y);
+      return (i < 0 ? 1e6 + credits.indexOf(x) : i) - (j < 0 ? 1e6 + credits.indexOf(y) : j);
+    });
     root.innerHTML =
       ((site && site.press_intro) || ED ? '<p class="press-intro"' + EI(site, 'site') + EF('press_intro') + '>' + esc(site && site.press_intro || '') + '</p>' : '') +
       '<div class="chips" role="group" aria-label="Photographer"><button class="chip" aria-pressed="true" data-c="">All</button>' +

@@ -91,14 +91,68 @@
       el.style.filter = layout === 'top' || layout === 'beside' || layout === 'contact' ? (bright < 100 ? 'brightness(' + bright / 100 + ')' : '') : '';
       body.style.setProperty('--veil', layout === 'behind' ? (1 - bright / 100).toFixed(2) : '');
     }
+    pageVideo(doc, p);
     var t = doc.querySelector('.page-title'), k = doc.querySelector('.app-main > .kicker');
     if (t && p.title) t.textContent = p.title;
     if (k && p.kicker != null) k.textContent = p.kicker;
     if (p.title) doc.title = p.title + ' — Gyða Valtýsdóttir';
   }
 
+  // A YouTube video playing silently behind a page (p.video, looping p.video_start…p.video_end seconds).
+  // The video's own still picture shows at once; the player loads only after the page itself, and fades in once it plays.
+  // With reduced motion, or a phone saving data, only the still picture shows.
+  function ytId(v) {
+    var m = String(v || '').match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/) || String(v || '').match(/^([\w-]{11})$/);
+    return m ? m[1] : '';
+  }
+  function pageVideo(doc, p) {
+    var id = ytId(p.video), box = doc.querySelector('.page-video'), w = doc.defaultView;
+    if (!id) { if (box) box.remove(); doc.body.classList.remove('has-video'); return; }
+    var s = Math.max(0, parseInt(p.video_start, 10) || 0), e = parseInt(p.video_end, 10) || 0;
+    var key = id + ':' + s + ':' + e;
+    if (!box) {
+      box = doc.createElement('div');
+      box.className = 'page-video';
+      box.setAttribute('aria-hidden', 'true');
+      doc.body.insertBefore(box, doc.body.firstChild);
+    }
+    var bright = Math.max(0, Math.min(100, p.bright == null ? 35 : +p.bright));
+    box.style.setProperty('--vb', bright / 100);
+    doc.body.classList.add('has-video');
+    var bar = doc.querySelector('.topbar');
+    if (bar) bar.classList.add('on-photo');
+    if (box.getAttribute('data-key') === key) return;
+    box.setAttribute('data-key', key);
+    box.innerHTML = '<img src="https://i.ytimg.com/vi/' + id + '/maxresdefault.jpg" alt="">';
+    var still = w.matchMedia('(prefers-reduced-motion: reduce)').matches || (w.navigator.connection && w.navigator.connection.saveData);
+    if (still) return;
+    function start() {
+      if (box.getAttribute('data-key') !== key || box.querySelector('iframe')) return;
+      var f = doc.createElement('iframe');
+      f.title = 'Background video';
+      f.tabIndex = -1;
+      f.allow = 'autoplay; encrypted-media';
+      f.src = 'https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&mute=1&controls=0&playsinline=1&rel=0&modestbranding=1&disablekb=1&iv_load_policy=3&fs=0' +
+        '&enablejsapi=1&start=' + s + (e > s ? '&end=' + e : '') + '&loop=1&playlist=' + id + '&origin=' + encodeURIComponent(w.location.origin);
+      box.appendChild(f);
+      // the player reports its time; at the end of the chosen part it goes back to its start (no YouTube script needed)
+      var talk = function (m) { try { f.contentWindow.postMessage(JSON.stringify(m), '*'); } catch (x) { /* not ready */ } };
+      var hello = w.setInterval(function () { talk({ event: 'listening', id: 1 }); }, 400);
+      w.addEventListener('message', function (ev) {
+        if (ev.source !== f.contentWindow) return;
+        var d; try { d = JSON.parse(ev.data); } catch (x) { return; }
+        w.clearInterval(hello);
+        var info = d.info || {};
+        if (info.playerState === 1) box.classList.add('playing');
+        if (e > s && info.currentTime >= e - 0.4) talk({ event: 'command', func: 'seekTo', args: [s, true] });
+        if (info.playerState === 0) talk({ event: 'command', func: 'seekTo', args: [s, true] });
+      });
+    }
+    if (doc.readyState === 'complete') w.setTimeout(start, 600); else w.addEventListener('load', function () { w.setTimeout(start, 600); });
+  }
+
   window.GYDA_LOOK = {
     THEMES: THEMES, FONTS: FONTS, LAYOUTS: LAYOUTS, BRIGHT: BRIGHT,
-    colors: colors, applyTheme: applyTheme, applyPage: applyPage, rgb: rgb, hex: hex, lum: lum
+    colors: colors, applyTheme: applyTheme, applyPage: applyPage, rgb: rgb, hex: hex, lum: lum, ytId: ytId
   };
 })();

@@ -112,7 +112,11 @@
    "Music-Video": {
     "title": "Music videos",
     "kicker": "Videos",
-    "layout": "none"
+    "layout": "none",
+    "video": "https://www.youtube.com/watch?v=lWfAY7vs74c",
+    "video_start": 20,
+    "video_end": 80,
+    "bright": 35
    },
    "With-Others": {
     "title": "With others",

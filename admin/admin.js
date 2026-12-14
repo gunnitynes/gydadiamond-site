@@ -600,6 +600,14 @@
     list.forEach(function (p) { if (p.credit && credits.indexOf(p.credit) < 0) credits.push(p.credit); });
     var shown = list.filter(function (p) { return !p.hidden; }), hid = list.filter(function (p) { return p.hidden; });
     var ncols = photoCols();
+    // the photographer buttons above the photos, in the order the site shows them (site.photo_credits)
+    var names = [];
+    shown.forEach(function (p) { if (p.credit && names.indexOf(p.credit) < 0) names.push(p.credit); });
+    var order = D.site.photo_credits || [];
+    names.sort(function (x, y) {
+      var i = order.indexOf(x), j = order.indexOf(y);
+      return (i < 0 ? 1e6 + names.indexOf(x) : i) - (j < 0 ? 1e6 + names.indexOf(y) : j);
+    });
     function tile(p) {
       var r = p.width && p.height ? ' style="aspect-ratio:' + p.width + '/' + p.height + '"' : '';
       return '<button class="ptile' + (p.hidden ? ' off' : '') + '" data-i="' + list.indexOf(p) + '"' + (p === cur ? ' aria-current="true"' : '') + '>' +
@@ -617,6 +625,8 @@
       '<div class="seg" role="group" aria-label="Show the page as on">' +
       '<button data-cols="3" aria-pressed="' + (ncols === 3) + '">On a computer</button>' +
       '<button data-cols="2" aria-pressed="' + (ncols === 2) + '">On a phone</button></div></div>' +
+      (names.length > 1 ? '<div class="pnames"><span class="muted">Photographer buttons, in this order on the page · drag to move</span><div class="pchips" id="pchips">' +
+        names.map(function (n) { return '<button type="button" class="pchip" data-name="' + esc(n) + '"><i aria-hidden="true">⠿</i>' + esc(n) + '</button>'; }).join('') + '</div></div>' : '') +
       '<div class="pgrid">' + shown.map(tile).join('') + '</div>' +
       (shown.length ? '' : '<p class="blank">No photos on the site yet.</p>') +
       (hid.length ? '<h3 class="hid-head">Hidden: not on the site</h3><div class="phidden">' + hid.map(tile).join('') + '</div>' : '') +
@@ -638,6 +648,14 @@
     html += '</div></div>';
     var p = $('#panel');
     p.innerHTML = html;
+    if ($('#pchips', p)) sortable($('#pchips', p), '.pchip', {
+      axis: 'x',
+      done: function (els) {
+        D.site.photo_credits = els.map(function (el) { return el.getAttribute('data-name'); });
+        dirty();
+        render();
+      }
+    });
     var grid = $('.pgrid', p);
     masonry(grid, Array.prototype.slice.call(grid.children), shown, ncols);
     if (cur) bind($('.editor', p), cur, function () {
@@ -877,11 +895,12 @@
       items().forEach(function (t) {
         if (t === drag.el || (opts.group && opts.group(t) !== drag.g)) return;
         var r = t.getBoundingClientRect();
-        if (y >= r.top && y <= r.bottom) over = t;
+        if (y >= r.top && y <= r.bottom && (opts.axis !== 'x' || (x >= r.left && x <= r.right))) over = t;
       });
       if (!over) return;
       var r = over.getBoundingClientRect();
-      over.parentNode.insertBefore(drag.el, y > r.top + r.height / 2 ? over.nextSibling : over);
+      var after = opts.axis === 'x' ? x > r.left + r.width / 2 : y > r.top + r.height / 2;
+      over.parentNode.insertBefore(drag.el, after ? over.nextSibling : over);
     }
     function edge() {   // near the edge of the list or the window, it scrolls along
       cancelAnimationFrame(drag.raf);
@@ -1124,7 +1143,13 @@
         (pg.photo && layout !== 'none' ? '<div class="focus-box" id="lk-focus"><div class="frame"><img src="' + esc(img(pg.photo)) + '" alt="" style="object-position:' + esc(fp) + '"><i class="dot" style="left:' + esc(fp.split(' ')[0]) + ';top:' + esc(fp.split(' ')[1] || '50%') + '"></i></div></div>' : (layout === 'none' && !contact ? '<p class="muted">This page has no photo now. Pick one below and it goes behind the text; then choose how it sits above.</p>' : '<p class="muted">No photo yet: pick one below.</p>')) +
         '<div class="lk-row"><button class="btn small" data-lkup>Upload a photo</button>' + (pg.photo ? '<button class="btn small" data-lknone>No photo</button>' : '') + '</div>' +
         '<div class="picker">' + D.photos.map(function (p, i) { return '<button data-lkpick="' + i + '" aria-pressed="' + (p.src === pg.photo) + '"><img src="' + esc(img(p.src)) + '" alt="" loading="lazy"></button>'; }).join('') + '</div>' +
-        (pg.photo && layout !== 'none' ? '<label class="f" style="margin-top:16px"><span>Brightness of the photo · <b id="lk-bv">' + bright + '</b></span><input type="range" min="0" max="100" step="1" data-bright value="' + bright + '"></label>' : '')) +
+        ((pg.photo && layout !== 'none') || pg.video ? '<label class="f" style="margin-top:16px"><span>Brightness of the ' + (pg.video ? 'video' : 'photo') + ' · <b id="lk-bv">' + (pg.video && pg.bright == null ? 35 : bright) + '</b></span><input type="range" min="0" max="100" step="1" data-bright value="' + (pg.video && pg.bright == null ? 35 : bright) + '"></label>' : '')) +
+      // a silent YouTube video behind the page instead of a photo
+      '<p class="lk-label">Background video <span class="muted">· plays silently behind the page, instead of the photo</span></p>' +
+      '<div class="fields"><label class="f wide"><span>YouTube address</span><input type="url" data-pk="video" placeholder="https://www.youtube.com/watch?v=…" value="' + esc(pg.video || '') + '"></label>' +
+      '<label class="f"><span>From second</span><input type="number" min="0" data-pk="video_start" value="' + esc(pg.video_start == null ? '' : pg.video_start) + '" placeholder="0"></label>' +
+      '<label class="f"><span>To second</span><input type="number" min="0" data-pk="video_end" value="' + esc(pg.video_end == null ? '' : pg.video_end) + '" placeholder="the end"></label></div>' +
+      '<p class="muted" style="margin:8px 0 0;font-size:12.5px">A short part (a minute or so) is enough: it loops. Leave the address empty for no video.</p>' +
       '</div></div><div>' +
       '<div class="card"><h3>Colours</h3><p>A set of colours for the whole site. The text stays white, so very light colours are darkened by themselves.</p><div class="themes">' +
       Object.keys(LK.THEMES).map(function (k) {
@@ -1148,7 +1173,11 @@
     function changedNow(redraw) { dirty(); lookNow(); if (redraw) render(); }
     p.addEventListener('input', function (e) {
       var t = e.target, k = t.getAttribute('data-pk');
-      if (k) { pg[k] = t.value; return changedNow(); }
+      if (k) {
+        var v = t.type === 'number' ? (t.value === '' ? null : Math.max(0, parseInt(t.value, 10) || 0)) : k === 'video' ? t.value.trim() : t.value;
+        if (v === null || (v === '' && k === 'video')) delete pg[k]; else pg[k] = v;
+        return changedNow();
+      }
       if (t.hasAttribute('data-bright')) { pg.bright = +t.value; $('#lk-bv').textContent = t.value; return changedNow(); }
       var ck = t.getAttribute('data-color');
       if (ck) {
@@ -1307,7 +1336,7 @@
   // ------------------------------------------------------------------ chrome
   var TAB_FILE = { look: 'site', history: '', videos: 'videos', about: 'about', work: 'work', front: 'site', news: 'news', live: 'shows', films: 'films', photos: 'photos', settings: 'site' };
   // the front page, Contact & press and Look all live in site.json: each tab only gets a dot for its own part
-  var SITE_PART = { look: 'look', looks: 'look', email: 'settings', booking_email: 'settings', booking_name: 'settings', press_email: 'settings',
+  var SITE_PART = { photo_credits: 'photos', look: 'look', looks: 'look', email: 'settings', booking_email: 'settings', booking_name: 'settings', press_email: 'settings',
     press_intro: 'settings', links: 'settings', calendar_ics: 'live' };
   function sitePart(o, part) {
     var c = {};
@@ -1316,6 +1345,7 @@
   }
   function tabChanged(t) {
     if (t === 'live') return changed('shows') || (changed('site') && D.site.calendar_ics !== JSON.parse(orig.site).calendar_ics);
+    if (t === 'photos') return changed('photos') || (changed('site') && sitePart(D.site, 'photos') !== sitePart(JSON.parse(orig.site), 'photos'));
     if (TAB_FILE[t] !== 'site') return !!TAB_FILE[t] && changed(TAB_FILE[t]);
     if (!changed('site')) return false;
     return sitePart(D.site, t) !== sitePart(JSON.parse(orig.site), t);
