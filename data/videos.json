@@ -1,12 +1,6 @@
 [
  {
   "page": "Music-Video",
-  "title": "Gyda ・One To One",
-  "youtube": "https://www.youtube.com/watch?v=UFbAyhTnimY",
-  "credits": "Filmed by Ilan Cohen\nEdited by Melissa Sadouni\nColor by Théo Lamury\nMixed by Andi Toma\n\nProduced by Michelberger, La Blogothèque, Les Petites Planètes\n\nBased on an idea by Damien Rice, developed by Damien Rice and Chryde during Michelberger Music in Berlin, Oct. 2016\n\nKidnapping : India Love and Jason Dibler\nTibetan Bowl : Priscilla Telmon"
- },
- {
-  "page": "Music-Video",
   "title": "Mirror",
   "by": "",
   "credits": "\nVideo\nArtist Director: Gyda Valtysdottir\nCo-Directo: Hanna Hulda Hákonardóttir\nCinematography: Úlfur Arnalds\nEditor & colorist: Baltasar Breki \nMake up artist: Sunna Björk Erlingsdóttir\n\n\nTwins: Erna Kristín & Hrefna Kristrún Jónasdætur, Snorri & Viðar Magnússynir\nClay sculpturere: Áslaug Íris Katrín Friðjónsdóttir, Fríða Ísberg, Jose Luis Andersson, Snorri Magnússon, Una Lorenzen, Úlfur Hansson, \n\n\nMusic\nWritten by Gyda Valtysdottir\nProduced & mixed by Gyda Valtysdottir & Úlfur Hansson\nCello arrangement by Úlfur Hansson\nMastered by Sarah Register\n\nSpecial thanks; Ragnar Kjartansson, Martynas & SÍM, Marvada",
@@ -55,6 +49,12 @@
   "youtube": "x92P2Nm5YlA"
  },
  {
+  "page": "Music-Video",
+  "title": "Gyda ・One To One",
+  "youtube": "https://www.youtube.com/watch?v=UFbAyhTnimY",
+  "credits": "Filmed by Ilan Cohen\nEdited by Melissa Sadouni\nColor by Théo Lamury\nMixed by Andi Toma\n\nProduced by Michelberger, La Blogothèque, Les Petites Planètes\n\nBased on an idea by Damien Rice, developed by Damien Rice and Chryde during Michelberger Music in Berlin, Oct. 2016\n\nKidnapping : India Love and Jason Dibler\nTibetan Bowl : Priscilla Telmon"
+ },
+ {
   "page": "With-Others",
   "title": "Liquidity",
   "by": "Kjartan Sveinsson & Gyða Valtýsdóttir",
@@ -81,12 +81,5 @@
   "by": "Gyða Valtýsdóttir & Görkem Şen",
   "credits": "",
   "youtube": "fm4ziVpV008"
- },
- {
-  "page": "Instant-composition",
-  "title": "Raw in Istanbul, Part 2",
-  "by": "Gyða Valtýsdóttir & Görkem Şen",
-  "credits": "",
-  "youtube": "7vCdymtRp3k"
  }
 ]
