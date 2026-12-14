@@ -19,6 +19,7 @@ for (let i = 0; i < 40; i++) { try { await fetch('http://127.0.0.1:8799/'); brea
 let bad = 0; const ok = (n, v, x) => { if (!v) bad++; console.log((v ? 'ok   ' : 'FAIL ') + n, v ? '' : JSON.stringify(x)); };
 await send('Page.enable'); await send('Runtime.enable'); await send('Page.setInterceptFileChooserDialog', { enabled: true });
 await send('Emulation.setDeviceMetricsOverride', { width: 1400, height: 900, deviceScaleFactor: 1, mobile: false });
+const hiddenBefore = JSON.parse(repo.files['data/work.json']).filter(w => w.hidden).length;   // the website's own data may already hide some
 const P = 'a1'.repeat(32); const r = await api('POST', '/password', { p: P, code: code() }); const token = r.token;
 // a picture to upload
 const pic = path.join(prof, 'Nýtt cover.jpg'); fs.writeFileSync(pic, Buffer.from(await (await fetch('http://127.0.0.1:8799/images/film-bg-mountains.jpg')).arrayBuffer()));
@@ -47,7 +48,7 @@ await ev(`document.querySelector('#ed-publish').click()`); ok('publishes', await
 const news = JSON.parse(repo.files['data/news.json']), work = JSON.parse(repo.files['data/work.json']);
 ok('the headline is saved', news.some(p => p.title === t0 + ' — ný'), news.slice(0, 2).map(p => p.title));
 const cover = work.filter(w => w.section !== 'More')[1].image; ok('the cover and its small copy are saved', /^images\/\d+-/.test(cover) && repo.files[cover] && repo.files['images/t/' + cover.slice(7)], cover);
-ok('the hidden album is saved hidden', work.filter(w => w.hidden).length === 1, work.map(w => w.title + (w.hidden ? '*' : '')));
+ok('the hidden album is saved hidden', work.filter(w => w.hidden).length === hiddenBefore + 1, work.map(w => w.title + (w.hidden ? '*' : '')));
 ok('after publishing nothing is waiting', /Everything is published/.test(await ev(`return document.querySelector('#ed-status').textContent`)) && await ev(`return !localStorage.getItem('gyda-edit:draft')`));
 // changed somewhere else meanwhile: refused, the change stays
 await go('NEWS?edit'); await until(`!!document.querySelector('.ed-bar')`); await sleep(300);

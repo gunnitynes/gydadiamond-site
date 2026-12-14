@@ -787,8 +787,12 @@
           ph.style.height = Math.round(H) + 'px';
           var room = Math.max(1, sc.scrollHeight - sc.clientHeight);
           var pk = parseFloat(document.body.getAttribute('data-plx'));   // chosen in the admin; about half the speed of the text if not
-          var travel = still ? 0 : Math.min(H - wh, room * (isNaN(pk) ? 0.45 : pk / 100));
-          ph.style.transform = 'translate3d(0,' + (-travel * Math.min(1, sc.scrollTop / room)).toFixed(1) + 'px,0)';
+          // the part chosen in the admin ("the part that should always be seen") is in view when the page opens;
+          // from there the photo glides on as the text scrolls, until its lower edge is reached
+          var fy = parseFloat(String(ph.style.backgroundPosition || '').split(/\s+/)[1]);
+          var spare = H - wh, start = isNaN(fy) ? 0 : Math.max(0, Math.min(spare, fy / 100 * H - wh / 2));
+          var travel = still ? 0 : Math.min(spare - start, room * (isNaN(pk) ? 0.45 : pk / 100));
+          ph.style.transform = 'translate3d(0,' + (-(start + travel * Math.min(1, sc.scrollTop / room))).toFixed(1) + 'px,0)';
         }
       }
       if (view === 'album') {

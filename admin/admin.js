@@ -1162,6 +1162,7 @@
       Object.keys(look.pages).forEach(function (k) { var p = look.pages[k]; if (p.photo && uploads[p.photo]) p.photo = uploads[p.photo].url; });
       w.GYDA_LOOK.applyTheme(d.documentElement, look);
       if (key && look.pages[key]) w.GYDA_LOOK.applyPage(d, look.pages[key]);
+      w.dispatchEvent(new w.Event('resize'));   // the page works out again where its photo sits
     } catch (e) { /* the full redraw follows anyway */ }
   }
   TABS.look = function () {

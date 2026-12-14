@@ -512,6 +512,7 @@
       var copy = JSON.parse(JSON.stringify(p));
       if (copy.photo && uploads[copy.photo]) copy.photo = uploads[copy.photo].url;
       LK.applyPage(document, copy);
+      window.dispatchEvent(new Event('resize'));   // the page works out again where its photo sits
       saved();
       if (again) pagePhoto();
     }
