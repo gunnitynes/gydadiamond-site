@@ -13,6 +13,10 @@
    "href": "Work"
   },
   {
+   "label": "Videos",
+   "href": "Music-Video"
+  },
+  {
    "label": "Film",
    "href": "FILM"
   },
@@ -31,10 +35,6 @@
   {
    "label": "Contact",
    "href": "CONTACT"
-  },
-  {
-   "label": "Videos",
-   "href": "Music-Video"
   }
  ],
  "show_next_show": true,
