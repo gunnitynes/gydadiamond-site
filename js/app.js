@@ -744,7 +744,7 @@
 
   // ------------------------------------------------------------ parallax (computers only, never with reduced motion)
   //  LIVE: the photo moves up slower than the concert list
-  //  WORK: each cover moves a little inside its frame, so covers and text glide at different speeds
+  //  WORK: each cover moves a little against its text (always whole, never cropped)
   //  ALBUM: the faint artwork behind the page drifts slowly (the cover itself stays put with CSS)
   (function () {
     var mq = matchMedia('(min-width: 769px) and (prefers-reduced-motion: no-preference)');
@@ -759,12 +759,13 @@
         if (hero) hero.style.transform = on ? 'translate3d(0,' + (Math.min(y, hero.offsetHeight) * 0.45).toFixed(1) + 'px,0)' : '';
       }
       if (view === 'work') {
-        document.querySelectorAll('.wcard .pic img, .tile img').forEach(function (im) {
-          if (!on) { im.style.removeProperty('--py'); return; }
-          var r = im.parentNode.getBoundingClientRect();
+        // the whole cover moves a little against its text (never cropped): at most 2.2rem up or down
+        document.querySelectorAll('.wcard .pic, .tile').forEach(function (el) {
+          if (!on) { el.style.removeProperty('--py'); return; }
+          var r = el.getBoundingClientRect();
           if (r.bottom < -100 || r.top > vh + 100) return;
-          var off = ((r.top + r.height / 2) - vh / 2) / vh;      // -1 … 1 as it crosses the screen
-          im.style.setProperty('--py', (off * -7).toFixed(2) + '%');
+          var off = Math.max(-1, Math.min(1, ((r.top + r.height / 2) - vh / 2) / vh));   // -1 … 1 as it crosses the screen
+          el.style.setProperty('--py', (off * -2.2).toFixed(2) + 'rem');
         });
       }
       // ABOUT, FULL BIO: the darkened photo behind the text is as wide as the screen and as tall as the photo itself,
@@ -785,7 +786,8 @@
           var H = Math.max(wh * 1.18, vw * r);           // at least a little taller than the screen, to have room to move
           ph.style.height = Math.round(H) + 'px';
           var room = Math.max(1, sc.scrollHeight - sc.clientHeight);
-          var travel = still ? 0 : Math.min(H - wh, room * 0.45);   // never more than about half the speed of the text
+          var pk = parseFloat(document.body.getAttribute('data-plx'));   // chosen in the admin; about half the speed of the text if not
+          var travel = still ? 0 : Math.min(H - wh, room * (isNaN(pk) ? 0.45 : pk / 100));
           ph.style.transform = 'translate3d(0,' + (-travel * Math.min(1, sc.scrollTop / room)).toFixed(1) + 'px,0)';
         }
       }

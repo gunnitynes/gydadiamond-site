@@ -91,6 +91,8 @@
       el.style.filter = layout === 'top' || layout === 'beside' || layout === 'contact' ? (bright < 100 ? 'brightness(' + bright / 100 + ')' : '') : '';
       body.style.setProperty('--veil', layout === 'behind' ? (1 - bright / 100).toFixed(2) : '');
     }
+    // how much the photo moves while scrolling (About-style pages): 0 = still, 100 = as fast as the text
+    if (p.parallax != null && p.parallax !== '') body.setAttribute('data-plx', Math.max(0, Math.min(100, +p.parallax))); else body.removeAttribute('data-plx');
     pageVideo(doc, p);
     var t = doc.querySelector('.page-title'), k = doc.querySelector('.app-main > .kicker');
     if (t && p.title) t.textContent = p.title;

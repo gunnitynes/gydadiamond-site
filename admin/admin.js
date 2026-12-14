@@ -494,12 +494,24 @@
     var p = $('#panel');
     p.innerHTML = '<div class="tab-head"><div><h1>About</h1><p>The About page and the Full bio page. Write as plain text: an empty line starts a new paragraph, ' +
       'and a line with just ◆ makes a small diamond divider. The first paragraph of About is shown larger.</p></div></div>' +
+      '<div class="ab-photos">' + abPhoto('About', 'About: the photo') + abPhoto('FULL-BIO', 'Full bio: the photo') + '</div>' +
       '<div class="card" id="aboutf">' + fieldsHTML(a, [
         { k: 'text', label: 'About: text', type: 'textarea', tall: true, wide: true },
         { k: 'bio', label: 'Full bio: text', type: 'textarea', tall: true, wide: true,
           help: 'Start each section with ## and its name (e.g. ## Education). Under it, one item per line; “Title — 2021” puts the year on the right. A section with one long line shows as a paragraph.' }
-      ]) + '<p class="muted" style="margin:14px 0 0">The photos behind these pages are chosen on the <button class="link" data-golook="About">Look</button> tab.</p></div>';
+      ]) + '</div>' +
+      '<p class="muted" style="margin:6px 0 0">More choices, such as how the photo sits on the page, are on the <button class="link" data-golook="About">Look</button> tab.</p>';
     bind($('#aboutf', p), a);
+    // the two photos: change, the part that stays in view, brightness, and how much it moves while scrolling
+    p.addEventListener('input', function (e) {
+      var t = e.target, card = t.closest('[data-abkey]');
+      if (!card || !t.hasAttribute('data-abk')) return;
+      var key = card.getAttribute('data-abkey'), pg = lookOf().pages[key], k = t.getAttribute('data-abk');
+      pg[k] = +t.value;
+      t.parentNode.querySelector('b').textContent = t.value;
+      if (sel.aboutPage !== key) { sel.aboutPage = key; liveFollow(); }
+      dirty(); lookNow();
+    });
     // the page beside shows About or Full bio, whichever is being written
     p.addEventListener('focusin', function (e) {
       var k = e.target.getAttribute && e.target.getAttribute('data-k');
@@ -509,9 +521,44 @@
     });
     p.addEventListener('click', function (e) {
       var g = e.target.closest('[data-golook]');
-      if (g) goLook(sel.aboutPage || 'About');
+      if (g) return goLook(sel.aboutPage || 'About');
+      var card = e.target.closest('[data-abkey]');
+      if (!card) return;
+      var key = card.getAttribute('data-abkey'), pg = lookOf().pages[key], b;
+      if (sel.aboutPage !== key) { sel.aboutPage = key; liveFollow(); }
+      if ((b = e.target.closest('[data-abpick]'))) { pg.photo = D.photos[+b.getAttribute('data-abpick')].src; if (!pg.layout || pg.layout === 'none') pg.layout = 'behind'; dirty(); render(); return; }
+      if (e.target.closest('[data-abup]')) {
+        pickFiles(false).then(function (fs) {
+          if (!fs.length) return;
+          return uploadWebImage(fs[0], 'page-' + key.toLowerCase()).then(function (path) {
+            var was = pg.photo; pg.photo = path; if (!pg.layout || pg.layout === 'none') pg.layout = 'behind'; dropFile(was); dirty(); render();
+          });
+        }).catch(function (err) { toast(err.message, true); });
+        return;
+      }
+      if (e.target.closest('[data-abmore]')) { card.classList.toggle('picking'); return; }
+      var f = e.target.closest('.ab-focus');
+      if (f) {
+        var r = f.querySelector('img').getBoundingClientRect();
+        var x = Math.round(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * 100), y = Math.round(Math.max(0, Math.min(1, (e.clientY - r.top) / r.height)) * 100);
+        pg.focus = x + '% ' + y + '%';
+        f.querySelector('i').style.left = x + '%'; f.querySelector('i').style.top = y + '%';
+        dirty(); lookNow();
+      }
     });
   };
+  // one of the About photos (they live in the Look: site.look.pages.About / FULL-BIO)
+  function abPhoto(key, title) {
+    var pg = lookOf().pages[key] = lookOf().pages[key] || { layout: 'behind' };
+    var fp = pg.focus || '50% 50%', bright = pg.bright == null ? (LK.BRIGHT[pg.layout] || 42) : pg.bright, plx = pg.parallax == null ? 45 : pg.parallax;
+    return '<div class="card ab-photo" data-abkey="' + key + '"><h3>' + esc(title) + '</h3>' +
+      (pg.photo ? '<p>Click the part of the photo that should always be seen.</p><div class="ab-focus"><img src="' + esc(img(pg.photo)) + '" alt=""><i style="left:' + esc(fp.split(' ')[0]) + ';top:' + esc(fp.split(' ')[1] || '50%') + '"></i></div>' : '<p>No photo yet.</p>') +
+      '<div class="lk-row"><button class="btn small" data-abmore>Choose another photo</button><button class="btn small" data-abup>Upload a photo</button></div>' +
+      '<div class="picker ab-picker">' + D.photos.map(function (ph, i) { return '<button data-abpick="' + i + '" aria-pressed="' + (ph.src === pg.photo) + '"><img src="' + esc(img(ph.src)) + '" alt="" loading="lazy"></button>'; }).join('') + '</div>' +
+      '<label class="f" style="margin-top:16px"><span>Brightness · <b>' + bright + '</b></span><input type="range" min="0" max="100" data-abk="bright" value="' + bright + '"></label>' +
+      '<label class="f" style="margin-top:12px"><span>Movement while scrolling · <b>' + plx + '</b></span><input type="range" min="0" max="100" data-abk="parallax" value="' + plx + '">' +
+      '<em>0 = the photo stays still · 100 = it moves as fast as the text</em></label></div>';
+  }
 
   TABS.videos = function () {
     var PAGES = [['Music-Video', 'Music videos'], ['With-Others', 'With others'], ['Instant-composition', 'Instant composition']];
@@ -1345,6 +1392,10 @@
   }
   function tabChanged(t) {
     if (t === 'live') return changed('shows') || (changed('site') && D.site.calendar_ics !== JSON.parse(orig.site).calendar_ics);
+    if (t === 'about') {
+      var was = (JSON.parse(orig.site).look || {}).pages || {}, now = (D.site.look || {}).pages || {};
+      return changed('about') || JSON.stringify([now.About, now['FULL-BIO']]) !== JSON.stringify([was.About, was['FULL-BIO']]);
+    }
     if (t === 'photos') return changed('photos') || (changed('site') && sitePart(D.site, 'photos') !== sitePart(JSON.parse(orig.site), 'photos'));
     if (TAB_FILE[t] !== 'site') return !!TAB_FILE[t] && changed(TAB_FILE[t]);
     if (!changed('site')) return false;

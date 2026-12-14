@@ -552,3 +552,16 @@ html.overlay-open .edit-me, html.menu-open .edit-me { display: none; }
 body.has-video .app-main { position: relative; z-index: 1; }
 body.has-video .page-title, body.has-video .kicker { text-shadow: 0 2px 24px rgba(0,0,0,.5); }
 html.app-root:not(.look-set) .page-video { visibility: hidden; }
+
+/* WORK and STORE: the album covers are always shown whole, never cropped or zoomed. The gentle movement while scrolling
+   moves the whole picture a little against the text (js/app.js) instead of sliding it inside a frame. */
+body[data-view="work"] .wcard .pic, body[data-view="store"] .wcard .pic { overflow: visible; background: none; }
+body[data-view="work"] .wcard .pic img, body[data-view="store"] .wcard .pic img { object-fit: contain; height: 100%; }
+body[data-view="work"] .wcard:hover .pic img, body[data-view="store"] .wcard:hover .pic img { transform: none; }
+body[data-view="work"] .tile { aspect-ratio: 1; }
+body[data-view="work"] .tile img { object-fit: contain; background: var(--ink); }
+body[data-view="work"] .tile:hover img { transform: none; }
+html.plx body[data-view="work"] .wcard .pic img, html.plx body[data-view="work"] .tile img,
+html.plx body[data-view="work"] .wcard:hover .pic img, html.plx body[data-view="work"] .tile:hover img,
+html.plx body[data-view="store"] .wcard .pic img, html.plx body[data-view="store"] .wcard:hover .pic img { transform: none; will-change: auto; }
+html.plx body[data-view="work"] .wcard .pic, html.plx body[data-view="work"] .tile { transform: translate3d(0, var(--py, 0), 0); transition: transform .2s linear; will-change: transform; }
