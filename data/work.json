@@ -160,7 +160,8 @@
   "text": "",
   "page": "With-Others",
   "listen": "",
-  "listen_label": ""
+  "listen_label": "",
+  "hidden": true
  },
  {
   "section": "More",
